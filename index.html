@@ -84,7 +84,7 @@ summary{cursor:pointer;font-weight:650;padding:4px 0;color:#cfd5e2}
     <div class="row"><label>Strength</label><input id="strength" type="range" min="1" max="100" value="40"><output id="strengthO">40</output></div>
     <div class="row"><label>Hardness</label><input id="hard" type="range" min="0" max="100" value="45"><output id="hardO">45</output></div>
     <div class="row"><label>Target Y</label><input id="target" type="range" min="1" max="300" value="70"><output id="targetO">70</output></div>
-    <div class="hint">Raise/Lower: hold <b>Shift</b> to invert. Flatten pulls terrain toward Target Y (Alt-click a spot to sample its height). Strength is opacity for biome brushes.</div>
+    <div class="hint">Raise/Lower: hold <b>Shift</b> to invert. River/carve digs a channel to just below sea level and paints the River biome. Flatten pulls terrain toward Target Y (Alt-click a spot to sample its height). Strength is opacity for biome brushes.</div>
   </details>
 
   <details open id="biomeSec">
@@ -106,17 +106,31 @@ summary{cursor:pointer;font-weight:650;padding:4px 0;color:#cfd5e2}
     <div class="chk"><input type="checkbox" id="cgrid" checked><label for="cgrid">Chunk grid (16×16) &amp; spawn marker</label></div>
   </details>
 
-  <details>
-    <summary>4 · Generate / import</summary>
-    <div class="row"><label>Seed</label><input id="gseed" type="number" value="1234"></div>
+  <details open>
+    <summary>4 · Random generation</summary>
+    <div class="row"><label>Terrain type</label>
+      <select id="gtype"><option value="island">Single island</option><option value="continent">Continent</option><option value="archipelago">Archipelago</option><option value="highlands">Highlands</option><option value="mountains">Mountain range</option><option value="plains">Gentle plains</option><option value="plateau">Mesas &amp; plateaus</option><option value="lakes">Lake district</option></select></div>
+    <div class="row"><label>Seed</label><input id="gseed" type="number" value="1234"><button id="bDice" title="Random seed">🎲</button></div>
+    <div class="chk"><input type="checkbox" id="grand" checked><label for="grand">New random seed on “Generate everything”</label></div>
     <div class="row"><label>Feature size</label><input id="gscale" type="range" min="30" max="400" value="140"><output id="gscaleO">140</output></div>
     <div class="row"><label>Mountain amp</label><input id="gamp" type="range" min="20" max="220" value="110"><output id="gampO">110</output></div>
     <div class="row"><label>Land bias</label><input id="gbias" type="range" min="-50" max="50" value="5"><output id="gbiasO">5</output></div>
-    <div class="chk"><input type="checkbox" id="gisland" checked><label for="gisland">Island falloff (ocean at the edges)</label></div>
-    <div class="seg"><button id="bGen">Generate terrain</button><button id="bAuto">Auto biomes</button></div>
+    <div class="row"><label>Ruggedness</label><input id="grug" type="range" min="2" max="8" value="5"><output id="grugO">5</output></div>
+    <div class="row"><label>Ridges</label><input id="gridge" type="range" min="0" max="200" value="100"><output id="gridgeO">100</output></div>
+    <div class="row"><label>Terracing</label><input id="gterr" type="range" min="0" max="100" value="0"><output id="gterrO">0</output></div>
+    <div class="row"><label>Erosion passes</label><input id="geros" type="range" min="0" max="10" value="0"><output id="gerosO">0</output></div>
+    <div class="row"><label>Rivers</label><input id="griv" type="range" min="0" max="8" value="2"><output id="grivO">2</output></div>
+    <div class="row"><label>River width</label><input id="grw" type="range" min="2" max="30" value="7"><output id="grwO">7</output></div>
+    <div class="row"><label>Lake amount</label><input id="glake" type="range" min="0" max="100" value="20"><output id="glakeO">20</output></div>
+    <div class="row"><label>Biome size</label><input id="gbscale" type="range" min="40" max="300" value="90"><output id="gbscaleO">90</output></div>
+    <div class="row"><label>Temperature</label><input id="gtemp" type="range" min="-60" max="60" value="0"><output id="gtempO">0</output></div>
+    <div class="row"><label>Moisture</label><input id="gmoist" type="range" min="-60" max="60" value="0"><output id="gmoistO">0</output></div>
+    <div class="seg"><button id="bGenAll" class="primary">Generate everything</button></div>
+    <div class="seg"><button id="bGen">Terrain only</button><button id="bAuto">Auto biomes</button></div>
+    <div class="seg"><button id="bRiv">Add rivers</button><button id="bLake">Add lakes</button><button id="bEro">Erode</button></div>
     <div class="seg"><button id="bImg">Import grey image…</button></div>
     <input id="fImg" type="file" accept="image/*" style="display:none">
-    <div class="hint">Image import: grey level 0-255 = block height. Both buttons are undoable.</div>
+    <div class="hint">Rivers and lakes only carve low ground (they fill to sea level). Everything here is undoable. Image import: grey level 0-255 = block height.</div>
   </details>
 
   <details>
@@ -193,7 +207,30 @@ const BLOCK_DEFS = [
   ['podzol','minecraft:podzol',[]],
   ['mycelium','minecraft:mycelium',[]],
   ['terracotta','minecraft:hardened_clay',[]],
-  ['packedice','minecraft:packed_ice',[]]
+  ['packedice','minecraft:packed_ice',[]],
+  ['oaklog','minecraft:log',[['old_log_type','str','oak'],['pillar_axis','str','y']]],
+  ['birchlog','minecraft:log',[['old_log_type','str','birch'],['pillar_axis','str','y']]],
+  ['sprucelog','minecraft:log',[['old_log_type','str','spruce'],['pillar_axis','str','y']]],
+  ['junglelog','minecraft:log',[['old_log_type','str','jungle'],['pillar_axis','str','y']]],
+  ['acacialog','minecraft:log2',[['new_log_type','str','acacia'],['pillar_axis','str','y']]],
+  ['darkoaklog','minecraft:log2',[['new_log_type','str','dark_oak'],['pillar_axis','str','y']]],
+  ['oakleaves','minecraft:leaves',[['old_leaf_type','str','oak'],['persistent_bit','byte',1],['update_bit','byte',0]]],
+  ['birchleaves','minecraft:leaves',[['old_leaf_type','str','birch'],['persistent_bit','byte',1],['update_bit','byte',0]]],
+  ['spruceleaves','minecraft:leaves',[['old_leaf_type','str','spruce'],['persistent_bit','byte',1],['update_bit','byte',0]]],
+  ['jungleleaves','minecraft:leaves',[['old_leaf_type','str','jungle'],['persistent_bit','byte',1],['update_bit','byte',0]]],
+  ['acacialeaves','minecraft:leaves2',[['new_leaf_type','str','acacia'],['persistent_bit','byte',1],['update_bit','byte',0]]],
+  ['darkoakleaves','minecraft:leaves2',[['new_leaf_type','str','dark_oak'],['persistent_bit','byte',1],['update_bit','byte',0]]],
+  // newer blocks carry their own (newer) block-state version so the game accepts them
+  ['cherrylog','minecraft:cherry_log',[['pillar_axis','str','y']],18087937],
+  ['cherryleaves','minecraft:cherry_leaves',[['persistent_bit','byte',1],['update_bit','byte',0]],18087937],
+  ['mangrovelog','minecraft:mangrove_log',[['pillar_axis','str','y']],18022401],
+  ['mangroveleaves','minecraft:mangrove_leaves',[['persistent_bit','byte',1],['update_bit','byte',0]],18022401],
+  ['cactus','minecraft:cactus',[['age','int',0]]],
+  ['deadbush','minecraft:deadbush',[]],
+  ['tallgrass','minecraft:tallgrass',[['tall_grass_type','str','tall']]],
+  ['poppy','minecraft:red_flower',[['flower_type','str','poppy']]],
+  ['dandelion','minecraft:yellow_flower',[]],
+  ['lilypad','minecraft:waterlily',[]]
 ];
 const BI = {}; BLOCK_DEFS.forEach((d,i)=>BI[d[0]]=i);
 
@@ -236,6 +273,29 @@ const BIOMES = [
   bio('Mountain','stony_peaks',189,'Stony Peaks','#8b8078','stone','stone',3,'stone',{alp:false})
 ];
 const BK = {}; BIOMES.forEach((b,i)=>BK[b.k]=i);
+// decoration: tr = trees {d: chance per column, t: types}, deco = [[block, chance],...], pools = shallow ponds, river = carved water channel
+const BCFG = {
+  river:{river:true,alp:false},
+  plains:{tr:{d:.0015,t:['oak']},deco:[['tallgrass',.14],['poppy',.01],['dandelion',.01]]},
+  forest:{tr:{d:.05,t:['oak','oak','oak','birch']},deco:[['tallgrass',.08],['poppy',.004],['dandelion',.003]]},
+  birch_forest:{tr:{d:.05,t:['birch']},deco:[['tallgrass',.08],['dandelion',.004]]},
+  dark_forest:{tr:{d:.075,t:['dark_oak','dark_oak','oak']},deco:[['tallgrass',.04]]},
+  swampland:{pools:true,tr:{d:.014,t:['oak']},deco:[['tallgrass',.06]]},
+  mangrove_swamp:{pools:true,tr:{d:.03,t:['mangrove']},deco:[['tallgrass',.05]]},
+  jungle:{tr:{d:.08,t:['jungle','jungle','oak']},deco:[['tallgrass',.12]]},
+  savanna:{tr:{d:.008,t:['acacia']},deco:[['tallgrass',.22]]},
+  meadow:{tr:{d:.0008,t:['oak']},deco:[['tallgrass',.2],['dandelion',.05],['poppy',.04]]},
+  cherry_grove:{tr:{d:.025,t:['cherry']},deco:[['tallgrass',.1]]},
+  taiga:{tr:{d:.045,t:['spruce']},deco:[['tallgrass',.05]]},
+  cold_taiga:{tr:{d:.04,t:['spruce']}},
+  mega_taiga:{tr:{d:.05,t:['spruce']},deco:[['tallgrass',.04]]},
+  grove:{tr:{d:.02,t:['spruce']}},
+  ice_plains:{tr:{d:.0015,t:['spruce']}},
+  extreme_hills:{patch:true,tr:{d:.004,t:['spruce','oak']}},
+  desert:{tr:{d:.004,t:['cactus']},deco:[['deadbush',.008]]},
+  mesa:{tr:{d:.002,t:['cactus']},deco:[['deadbush',.006]]}
+};
+for(const k of Object.keys(BCFG)) Object.assign(BIOMES[BK[k]],BCFG[k]);
 
 /* ---------- little-endian binary writer ---------- */
 class BW {
@@ -285,7 +345,7 @@ function nbtRoot(comp){ const w=new BW(512); w.u8(10); w.u16(0); writeNbtPayload
 function makeBlockNbt(d){
   const st={};
   for(const [k,type,val] of d[2]) st[k]={t:type==='byte'?1:type==='int'?3:8,v:val};
-  return nbtRoot({ name:{t:8,v:d[1]}, states:{t:10,v:st}, version:{t:3,v:17959425} });
+  return nbtRoot({ name:{t:8,v:d[1]}, states:{t:10,v:st}, version:{t:3,v:d[3]||17959425} });
 }
 
 /* ---------- CRC32C + LevelDB masking ---------- */
@@ -437,53 +497,158 @@ async function buildWorldFiles(H,B,N,o,progress){
   const tmpIdx=new Uint16Array(4096);
   const gmap=new Int16Array(BLOCK_DEFS.length);
   let done=0; const total=cps*cps;
+  const SOFT=new Uint8Array(BLOCK_DEFS.length);
+  for(const k of ['air','snowlayer','tallgrass','poppy','dandelion','deadbush']) SOFT[BI[k]]=1;
+  const GRASSY=[BI.grass,BI.dirt,BI.podzol], SANDY=[BI.sand,BI.redsand];
+  const LOGS={oak:'oaklog',birch:'birchlog',spruce:'sprucelog',jungle:'junglelog',acacia:'acacialog',dark_oak:'darkoaklog',cherry:'cherrylog',mangrove:'mangrovelog'};
+  const LEAVES={oak:'oakleaves',birch:'birchleaves',spruce:'spruceleaves',jungle:'jungleleaves',acacia:'acacialeaves',dark_oak:'darkoakleaves',cherry:'cherryleaves',mangrove:'mangroveleaves'};
+
+  function vnoise(x,z,s){ // smooth value noise 0..1
+    const x0=Math.floor(x),z0=Math.floor(z),fx=x-x0,fz=z-z0;
+    const a=hash3(x0,0,z0,s),b=hash3(x0+1,0,z0,s),c=hash3(x0,0,z0+1,s),d=hash3(x0+1,0,z0+1,s);
+    const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+  }
+  // everything about one terrain column, derived only from the painted map (so neighbouring chunks agree on tree positions)
+  function colData(wx,wz){
+    const px=wx+N/2, pz=wz+N/2;
+    if(px<0||pz<0||px>=N||pz>=N) return null;
+    const i=pz*N+px;
+    let h=Math.round(H[i]); h=h<MINH?MINH:h>MAXH?MAXH:h;
+    const bm=BIOMES[B[i]];
+    const c={h,bm,gy:h,wl:-1000,topB:0,fillB:0,fillD:3,under:false,pool:false,riverCarved:false};
+    if(h<sea){ c.under=true; c.topB=c.fillB=BI[bm.under]; c.wl=sea; }
+    else{
+      c.topB=BI[bm.top]; c.fillB=BI[bm.fill]; c.fillD=bm.depth;
+      if(bm.alp!==false){
+        if(h>=o.snowLine){ c.topB=BI.snow; c.fillB=BI.stone; c.fillD=3; }
+        else if(h>=o.rockLine){ c.topB=BI.stone; c.fillB=BI.stone; c.fillD=3; }
+      }
+      if(bm.river){            // river painted on dry land: carve a channel and flood it
+        c.gy=h-3; c.wl=h-1; c.topB=c.fillB=BI[bm.under]; c.fillD=3; c.riverCarved=true;
+      } else if(bm.pools&&c.topB===BI.grass&&vnoise(wx/9,wz/9,seed+31)<0.36){   // swamp ponds
+        c.gy=h-1; c.wl=h; c.topB=c.fillB=BI.dirt; c.pool=true;
+      } else if(bm.patch&&c.topB===BI.grass&&vnoise(wx/8,wz/8,seed+17)>0.64){   // stony patches (windswept hills)
+        c.topB=BI.stone;
+      }
+    }
+    return c;
+  }
 
   for(let cz=-half;cz<half;cz++){
     for(let cx=-half;cx<half;cx++){
       col.fill(0);
       let maxTop=1;
       const hm=new Int16Array(256), bioCol=new Uint16Array(256);
+      const put=(wx,y,wz,id,soft)=>{
+        const lx=wx-cx*16, lz=wz-cz*16, yi=y-MINY;
+        if(lx<0||lx>15||lz<0||lz>15||yi<0||yi>=CH) return;
+        const k=(lx*16+lz)*CH+yi;
+        if(soft && !SOFT[col[k]]) return;
+        col[k]=id; if(y>maxTop) maxTop=y;
+      };
 
+      // ---- terrain columns
       for(let lx=0;lx<16;lx++){
         for(let lz=0;lz<16;lz++){
           const wx=cx*16+lx, wz=cz*16+lz;
-          const i=(wz+N/2)*N+(wx+N/2);
-          let h=Math.round(H[i]); h=h<MINH?MINH:h>MAXH?MAXH:h;
-          const bm=BIOMES[B[i]];
-          const base=(lx*16+lz)*CH;
-          const under=h<sea;
-          let topB,fillB,fillD;
-          if(under){ topB=BI[bm.under]; fillB=BI[bm.under]; fillD=3; }
-          else {
-            topB=BI[bm.top]; fillB=BI[bm.fill]; fillD=bm.depth;
-            if(bm.alp!==false){
-              if(h>=o.snowLine){ topB=BI.snow; fillB=BI.stone; fillD=3; }
-              else if(h>=o.rockLine){ topB=BI.stone; fillB=BI.stone; fillD=3; }
-            }
-          }
-          for(let y=MINY;y<=h;y++){
-            const d=h-y; let b;
+          const c=colData(wx,wz), bm=c.bm, base=(lx*16+lz)*CH;
+          for(let y=MINY;y<=c.gy;y++){
+            const d=c.gy-y; let b;
             if(y===MINY) b=BI.bedrock;
             else if(y<MINY+5 && hash3(wx,y,wz,seed)<(MINY+5-y)/5) b=BI.bedrock;
-            else if(d===0) b=topB;
-            else if(d<=fillD) b=fillB;
+            else if(d===0) b=c.topB;
+            else if(d<=c.fillD) b=c.fillB;
             else if(y<0) b=BI.deepslate;
             else if(y<8 && hash3(wx,y,wz,seed+7)<(8-y)/8) b=BI.deepslate;
             else b=BI.stone;
             col[base+y-MINY]=b;
           }
-          let top=h;
-          if(under){
-            for(let y=h+1;y<=sea;y++) col[base+y-MINY]=BI.water;
-            if(bm.ice) col[base+sea-MINY]=BI.ice;
-            top=sea;
-          } else if(bm.snowLayer && topB===BI.grass){
-            col[base+h+1-MINY]=BI.snowlayer; top=h+1;
+          if(c.gy>maxTop) maxTop=c.gy;
+          if(c.wl>c.gy){
+            for(let y=c.gy+1;y<=c.wl;y++) col[base+y-MINY]=BI.water;
+            if(c.under&&bm.ice) col[base+c.wl-MINY]=BI.ice;
+            if(c.wl>maxTop) maxTop=c.wl;
+            if(c.pool&&hash3(wx,6,wz,seed+3)<0.14){ col[base+c.wl+1-MINY]=BI.lilypad; if(c.wl+1>maxTop) maxTop=c.wl+1; }
           }
-          hm[lz*16+lx]=top+1-MINY;
+          if(!c.under&&!c.pool&&!c.riverCarved){
+            if(bm.snowLayer&&c.topB===BI.grass){
+              col[base+c.gy+1-MINY]=BI.snowlayer; if(c.gy+1>maxTop) maxTop=c.gy+1;
+            } else if(bm.deco){
+              let r=hash3(wx,1,wz,seed+5);
+              for(const [k,pr] of bm.deco){
+                if(r<pr){
+                  const ok=(k==='deadbush')?(SANDY.includes(c.topB)||c.topB===BI.terracotta):GRASSY.includes(c.topB);
+                  if(ok){ col[base+c.gy+1-MINY]=BI[k]; if(c.gy+1>maxTop) maxTop=c.gy+1; }
+                  break;
+                }
+                r-=pr;
+              }
+            }
+          }
           bioCol[lx*16+lz]=bm.id;
-          if(top>maxTop) maxTop=top;
         }
+      }
+
+      // ---- trees & cacti (scan a 3-block margin so canopies cross chunk borders consistently)
+      const blob=(x,y,z,rad,id,cut)=>{
+        if(cut===undefined) cut=rad>=2;
+        for(let dz=-rad;dz<=rad;dz++) for(let dx=-rad;dx<=rad;dx++){
+          if(cut&&Math.abs(dx)===rad&&Math.abs(dz)===rad) continue;
+          put(x+dx,y,z+dz,id,true);
+        }
+      };
+      const placeTree=(type,x,z,gy,r)=>{
+        const lg=BI[LOGS[type]], lf=BI[LEAVES[type]];
+        let top;
+        switch(type){
+          case 'oak': case 'mangrove': case 'birch':
+            top=gy+(type==='birch'?5:4)+Math.floor(r*3);
+            blob(x,top-2,z,2,lf); blob(x,top-1,z,2,lf); blob(x,top,z,1,lf,false); blob(x,top+1,z,1,lf,true); break;
+          case 'spruce': {
+            top=gy+6+Math.floor(r*4);
+            const W=[0,1,2,1,2,3,2,3];
+            for(let y=top+1;y>=gy+2;y--){ const k=top+1-y; blob(x,y,z,W[Math.min(k,7)],lf); }
+            break; }
+          case 'dark_oak': case 'cherry':
+            top=gy+(type==='cherry'?4:6)+Math.floor(r*3);
+            blob(x,top-1,z,3,lf); blob(x,top,z,3,lf); blob(x,top+1,z,2,lf); blob(x,top+2,z,1,lf,true); break;
+          case 'jungle':
+            top=gy+8+Math.floor(r*6);
+            blob(x,top-1,z,3,lf); blob(x,top,z,3,lf); blob(x,top+1,z,2,lf); blob(x,top+2,z,1,lf,true); break;
+          case 'acacia':
+            top=gy+5+Math.floor(r*3);
+            blob(x,top,z,3,lf); blob(x,top+1,z,2,lf); break;
+          default: return;
+        }
+        for(let y=gy+1;y<=top;y++) put(x,y,z,lg,false);
+      };
+      for(let dz=-3;dz<19;dz++){
+        for(let dx=-3;dx<19;dx++){
+          const wx=cx*16+dx, wz=cz*16+dz;
+          if(hash3(wx,2,wz,seed+77)>=0.09) continue;            // cheap early-out (max density)
+          const c=colData(wx,wz);
+          if(!c||c.under||c.pool||c.riverCarved||!c.bm.tr) continue;
+          const tr=c.bm.tr;
+          if(hash3(wx,2,wz,seed+77)>=tr.d) continue;
+          const type=tr.t[Math.floor(hash3(wx,3,wz,seed+78)*tr.t.length)];
+          const r=hash3(wx,4,wz,seed+79);
+          if(type==='cactus'){
+            if(!SANDY.includes(c.topB)) continue;
+            const hh=1+Math.floor(r*3);
+            for(let k=1;k<=hh;k++) put(wx,c.gy+k,wz,BI.cactus,false);
+          } else {
+            if(!GRASSY.includes(c.topB)) continue;
+            placeTree(type,wx,wz,c.gy,r);
+          }
+        }
+      }
+
+      // heightmap from the final column contents
+      for(let lx=0;lx<16;lx++) for(let lz=0;lz<16;lz++){
+        const base=(lx*16+lz)*CH; let y=maxTop;
+        while(y>MINY&&col[base+y-MINY]===0) y--;
+        hm[lz*16+lx]=y+1-MINY;
       }
 
       // sub-chunks (version 9, one block storage layer)
@@ -619,7 +784,7 @@ function initMap(n,type){
   offCtx=off.getContext('2d'); img=offCtx.createImageData(N,N);
   if(type==='ocean'){H.fill(sea-20);B.fill(BK.ocean);}
   else if(type==='plains'){H.fill(sea+6);B.fill(BK.plains);}
-  else {generateTerrain();autoBiomes();}
+  else {genAll();}
   undoS=[];redoS=[];
   fullRender(); fitView();
 }
@@ -662,45 +827,111 @@ function renderRect(x0,y0,x1,y1){
 }
 
 /* ---------- terrain generation ---------- */
+function G(){
+  const v=id=>+$(id).value;
+  return {type:$('gtype').value,seed:v('gseed')|0,scale:v('gscale'),amp:v('gamp'),bias:v('gbias')/100,rug:v('grug'),
+    ridge:v('gridge')/100,terr:v('gterr')/100,eros:v('geros'),rivers:v('griv'),rw:v('grw'),lake:v('glake'),
+    bscale:v('gbscale'),temp:v('gtemp')/100,moist:v('gmoist')/100};
+}
+const smooth01=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 function generateTerrain(){
-  const seed=+$('gseed').value|0, scale=+$('gscale').value, amp=+$('gamp').value, bias=+$('gbias').value/100, isl=$('gisland').checked;
-  const n1=perlin(seed), n2=perlin(seed+1337);
+  const g=G(),n1=perlin(g.seed),n2=perlin(g.seed+1337),n3=perlin(g.seed+4001),n4=perlin(g.seed+777);
+  const oct=Math.round(g.rug);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    let v=0,a=1,f=1/scale,tot=0;
-    for(let o=0;o<5;o++){v+=n1(x*f+o*17.3,y*f+o*9.1)*a;tot+=a;a*=.5;f*=2;}
+    let v=0,a=1,f=1/g.scale,tot=0;
+    for(let o=0;o<oct;o++){v+=n1(x*f+o*17.3,y*f+o*9.1)*a;tot+=a;a*=.5;f*=2;}
     v=v/tot*2.2;
-    let rid=0;a=1;f=1/(scale*.6);
+    let rid=0;a=1;f=1/(g.scale*.6);
     for(let o=0;o<3;o++){rid+=(1-Math.abs(n2(x*f+5,y*f+7)))*a;a*=.5;f*=2;}
     rid=rid/1.75;
-    let e=v+bias;
-    if(isl){const dx=(x/N-.5)*2,dy=(y/N-.5)*2,d=Math.sqrt(dx*dx+dy*dy);e-=Math.pow(d,2.2)*1.25-.22;}
+    const dx=(x/N-.5)*2,dy=(y/N-.5)*2,d=Math.sqrt(dx*dx+dy*dy);
+    let e=v+g.bias,rm=1;
+    switch(g.type){
+      case 'island': e-=Math.pow(d,2.2)*1.25-.22;break;
+      case 'continent':{const c=n3(x/(g.scale*2.6)+3,y/(g.scale*2.6)+9)*1.6;e=v*.75+c+.12+g.bias-Math.pow(d,3)*.9;break;}
+      case 'archipelago':{const w=n3(x/(g.scale*.55),y/(g.scale*.55));e=v*.6+w*1.1-.12+g.bias-Math.pow(d,3)*.6;break;}
+      case 'highlands':e=.3+v*.95+g.bias-Math.pow(d,3)*.5;rm=1.3;break;
+      case 'mountains':e=.4+v*.8+g.bias-Math.pow(d,3)*.5;rm=1.9;break;
+      case 'plains':e=.15+v*.3+g.bias-Math.pow(d,3)*.4;rm=.2;break;
+      case 'plateau':e=.2+v+g.bias-Math.pow(d,3)*.5;break;
+      case 'lakes':{const b=n4(x/(g.scale*.5)+11,y/(g.scale*.5)+3);e=.28+v*.5+g.bias-Math.pow(d,3)*.4-smooth01(-.05,-.38,b)*.9;rm=.5;break;}
+    }
     let h;
     if(e<0)h=sea+e*40;
-    else h=sea+2+e*amp*.38+Math.max(0,e-.18)*rid*rid*amp*.9;
+    else h=sea+2+e*g.amp*.38+Math.max(0,e-.18)*rid*rid*g.amp*.9*g.ridge*rm;
+    const ts=g.type==='plateau'?Math.max(g.terr,.7):g.terr;
+    if(ts>0&&h>sea+1){const st=12,q=h/st,fl=Math.floor(q),s=smooth01(.3,.7,q-fl);h+=((fl+s)*st-h)*ts;}
     H[y*N+x]=clamp(h,MINH,MAXH);
+  }
+  if(g.eros>0)erode(g.eros);
+}
+function erode(p){
+  for(let k=0;k<p;k++){
+    const c=H.slice();
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const i=y*N+x,avg=(c[y*N+Math.max(0,x-1)]+c[y*N+Math.min(N-1,x+1)]+c[Math.max(0,y-1)*N+x]+c[Math.min(N-1,y+1)*N+x])/4;
+      H[i]=c[i]*.6+avg*.4;
+    }
+  }
+}
+// meandering river channels carved down to just below sea level, painted with the River biome
+function addRivers(){
+  const g=G();if(g.rivers<=0)return;
+  const warp=perlin(g.seed+55),fields=[];
+  for(let k=0;k<g.rivers;k++)fields.push(perlin(g.seed+100+k*31));
+  const S=g.scale*1.25,hw=g.rw/2,bed=sea-3.5;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const i=y*N+x,h=H[i],sh=clamp(1-(h-sea)/55,0,1);
+    if(sh<=0)continue;
+    const wx=x+warp(x/40,y/40)*14,wy=y+warp(x/40+9,y/40+9)*14;
+    let best=1e9;
+    for(const nf of fields){const dd=Math.abs(nf(wx/S,wy/S))*S/1.2;if(dd<best)best=dd;}
+    const w=1-smooth01(hw,hw*2.6,best);
+    if(w<=0)continue;
+    H[i]=h+(Math.min(h,bed)-h)*w*sh;
+    if(best<=hw&&sh>.3&&h>=sea-2)B[i]=BK.river;
+  }
+}
+// lakes: basins carved into low ground (they hold water at sea level)
+function addLakes(){
+  const g=G();if(g.lake<=0)return;
+  const nz=perlin(g.seed+900),S=g.scale*.45,thr=-.6+g.lake/100*.55;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const i=y*N+x,h=H[i],sh=clamp(1-(h-sea)/40,0,1);
+    if(sh<=0)continue;
+    const n=nz(x/S+3,y/S+8)+.5*nz(x/(S*.4),y/(S*.4));
+    const w=smooth01(thr+.1,thr-.1,n);
+    if(w>0)H[i]=h+(Math.min(h,sea-4)-h)*w*sh;
   }
 }
 function autoBiomes(){
-  const seed=(+$('gseed').value|0)+7, mo=perlin(seed), te=perlin(seed+99), de=perlin(seed+5);
+  const g=G(),seed=g.seed+7,mo=perlin(seed),te=perlin(seed+99),de=perlin(seed+5),S=g.bscale;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const i=y*N+x,d=H[i]-sea;
-    const m=mo(x/90,y/90)+.5*mo(x/35,y/35), t=te(x/150,y/150)+.4*de(x/50,y/50);
+    if(B[i]===BK.river)continue;
+    const m=mo(x/S,y/S)+.5*mo(x/(S*.4),y/(S*.4))+g.moist;
+    const t=te(x/(S*1.6),y/(S*1.6))+.4*de(x/(S*.55),y/(S*.55))+g.temp;
     let k;
     if(d<0){
-      if(t>.28)k=d<-25?'deep_ocean':'lukewarm_ocean';
-      else if(t<-.3)k=d<-25?'deep_ocean':'frozen_ocean';
-      else k=d<-25?'deep_ocean':'ocean';
+      const deep=d<-25;
+      if(t>.28)k=deep?'deep_ocean':'lukewarm_ocean';
+      else if(t<-.3)k=deep?'deep_ocean':'frozen_ocean';
+      else k=deep?'deep_ocean':'ocean';
     }else if(d<=2.5)k='beach';
     else if(d>105)k=t<-.05?'frozen_peaks':(d>125?'jagged_peaks':'stony_peaks');
     else if(d>62)k=t<-.15?'snowy_slopes':(m>.2?'grove':'extreme_hills');
-    else if(t>.3)k=m>.1?'jungle':(m>-.2?'savanna':'desert');
+    else if(t>.3)k=m>.1?'jungle':(m>-.2?'savanna':(m<-.5?'mesa':'desert'));
     else if(t<-.3)k=m>.1?'cold_taiga':'ice_plains';
-    else if(m>.3)k=d>35?'dark_forest':'swampland';
-    else if(m>.1)k=m>.2?'forest':'birch_forest';
+    else if(m>.3)k=d>35?'dark_forest':(t>.1?'mangrove_swamp':'swampland');
+    else if(m>.1)k=(de(x/30,y/30)>.55&&d>6)?'cherry_grove':(m>.2?'forest':'birch_forest');
     else if(m<-.3)k='meadow';
     else k=t<-.12?'taiga':'plains';
     B[i]=BK[k];
   }
+}
+function genAll(){
+  generateTerrain();addLakes();
+  B.fill(BK.plains);autoBiomes();addRivers();
 }
 
 /* ---------- brush ---------- */
@@ -741,6 +972,13 @@ function stamp(cx,cy,inv){
       const i=L[k],x=i%N,y=(i/N)|0;
       const nv=rough(x/7+roughOff,y/7+roughOff)+.5*rough(x/2.6+roughOff,y/2.6+roughOff);
       H[i]=clamp(H[i]+nv*s*1.6*L[k+1],MINH,MAXH);
+    }
+  }else if(tool==='river'){
+    const bed=sea-3.5;
+    for(let k=0;k<L.length;k+=2){
+      const i=L[k],w=L[k+1];
+      H[i]+=(Math.min(H[i],bed)-H[i])*w*Math.min(1,s*0.8);
+      if(w>=.5&&H[i]<sea+1.5)B[i]=BK.river;
     }
   }else if(tool==='paint'){
     for(let k=0;k<L.length;k+=2){
@@ -880,7 +1118,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false;});
 function setBrushSize(v){brush.size=Math.round(clamp(v,2,160));$('size').value=brush.size;$('sizeO').textContent=brush.size;needDraw=true;}
 
-const CONT_TOOLS={raise:1,lower:1,flat:1,smooth:1,rough:1,bsmooth:1,paint:0};
+const CONT_TOOLS={river:1,raise:1,lower:1,flat:1,smooth:1,rough:1,bsmooth:1,paint:0};
 function flushDirty(){
   if(dirty){renderRect(dirty[0],dirty[1],dirty[2],dirty[3]);dirty=null;}
 }
@@ -905,7 +1143,7 @@ function loop(){
 const TOOLS=[
   {id:'raise',mode:'h',n:'▲ Raise'},{id:'lower',mode:'h',n:'▼ Lower'},
   {id:'flat',mode:'h',n:'▬ Flatten to Y'},{id:'smooth',mode:'h',n:'≈ Smooth / blur'},
-  {id:'rough',mode:'h',n:'⁂ Roughen'},
+  {id:'rough',mode:'h',n:'⁂ Roughen'},{id:'river',mode:'h',n:'🌊 River / carve'},
   {id:'paint',mode:'b',n:'🖌 Biome brush'},{id:'fill',mode:'b',n:'🪣 Biome fill'},
   {id:'bsmooth',mode:'b',n:'≈ Biome smooth'},
   {id:'pick',mode:'*',n:'💧 Pick'}
@@ -954,14 +1192,19 @@ bindRange('target',v=>brush.target=v);
 bindRange('sea',v=>{sea=v;fullRender();});
 bindRange('rock',v=>rockLine=v);
 bindRange('snow',v=>snowLine=v);
-bindRange('gscale',()=>{});bindRange('gamp',()=>{});bindRange('gbias',()=>{});
+for(const id of ['gscale','gamp','gbias','grug','gridge','gterr','geros','griv','grw','glake','gbscale','gtemp','gmoist'])bindRange(id,()=>{});
 $('disp').onchange=e=>{opt.disp=e.target.value;fullRender();};
 $('contour').onchange=e=>{opt.contour=e.target.checked;fullRender();};
 $('ci').onchange=e=>{opt.ci=+e.target.value;fullRender();};
 $('cgrid').onchange=e=>{opt.cgrid=e.target.checked;needDraw=true;};
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;$('bFit').onclick=fitView;
+$('bDice').onclick=()=>{$('gseed').value=Math.floor(Math.random()*1e6);};
+$('bGenAll').onclick=()=>{if($('grand').checked)$('gseed').value=Math.floor(Math.random()*1e6);pushUndo();genAll();fullRender();};
 $('bGen').onclick=()=>{pushUndo();generateTerrain();fullRender();};
 $('bAuto').onclick=()=>{pushUndo();autoBiomes();fullRender();};
+$('bRiv').onclick=()=>{pushUndo();addRivers();fullRender();};
+$('bLake').onclick=()=>{pushUndo();addLakes();fullRender();};
+$('bEro').onclick=()=>{pushUndo();erode(Math.max(1,+$('geros').value||3));fullRender();};
 $('bNew').onclick=()=>{if(confirm('Discard the current map and create a new one?'))initMap(+$('nsize').value,$('ntype').value);};
 $('bImg').onclick=()=>$('fImg').click();
 $('fImg').onchange=e=>{
